@@ -4,6 +4,14 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 30 Kasım 2026
+
+- **Ürün deposu ve servis:** `ProductRepository`, `AppDbContext` üzerinden ürün verilerini okur ve `Program.cs` içinde `IProductRepository` olarak scoped kaydedilir. `ProductService`, listeleme ve kimliğe göre getirme işlemlerini artık bu depoya yönlendirir; sorgularda `AsNoTracking` kullanılır ve ürün detayı kategoriyle birlikte yüklenir.
+- **Asenkron sorgular:** Depoda kategoriye göre listeleme (`GetByCategoryAsync`), ada göre arama (`SearchByName`) ve ürünün varlığını kontrol etme (`IsExistsAsync`) EF Core asenkron sorgularıyla uygulanır.
+- **Projeksiyon:** `ProductSummary`, ürünün yalnızca kimlik, ad ve fiyat alanlarını taşıyan bir kayıt türüdür. `ListWithProjectionAsync`, `Select` ile bu alanları veritabanından seçer; `GET /api/products/product-summary` sonucu döndürür.
+- **Veritabanı tohumlama:** `DbSeeder`, Development ortamında uygulama başlarken migration'ları uygular; henüz kategori yoksa üç kategori ve örnek ürünleri ekler. Tohumlama yalnızca kategori tablosu boşken yapılır.
+- **Serileştirme ve tamamlanmamış işlemler:** API JSON ayarları döngüsel referansları yok sayar ve null alanları yanıta yazmaz. Depodaki `AddAsync`, `Update` ve `Remove` henüz uygulanmamıştır; bu nedenle ürün oluşturma akışı da şu an tamamlanmış değildir.
+
 ### 27 Kasım 2026
 
 - **Infrastructure katmanı:** Çözüme `ECommerce.Infrastructure` sınıf kütüphanesi eklendi; veri erişimi için `Microsoft.EntityFrameworkCore.Sqlite` paketini kullanır. Proje başta `ECommerce.Domain`'e referans veriyordu, sonra `ECommerce.Application`'a referans verecek şekilde değiştirildi (Domain'e dolaylı erişir). `ECommerce.API` artık doğrudan `ECommerce.Infrastructure`'a referans verir; Application ve Domain'e bu zincir üzerinden ulaşır.
@@ -97,11 +105,11 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.API/Options/`: Mağaza yapılandırmasını temsil eden `ShopOptions` sınıfı.
 - `ECommerce.API/appsettings*.json`: Temel ve ortama özgü yapılandırma.
 - `ECommerce.API/Properties/launchSettings.json`: Geliştirme ve üretim başlatma profilleri.
-- `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; bellek içi ürün işlemleri ve örnek sipariş servisi.
+- `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; repository tabanlı ürün servisi ve örnek sipariş servisi.
 - `ECommerce.Application/Notifications/`: Bildirim kanalı arayüzü, kanal uygulamaları ve bildirim servisi.
 - `ECommerce.Application/Contracts/`: Repository arayüzleri (`IRepository<T>`, `IProductRepository`).
 - `ECommerce.Domain/`: Ürün, kategori, müşteri, sipariş ve sipariş kalemi modelleri.
-- `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, `Data/Migrations` ve `dotnet-ef` araç tanımı.
+- `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, ürün deposu (`ProductRepository`), `DbSeeder`, `Data/Migrations` ve `dotnet-ef` araç tanımı.
 - `../Demo/Demo.Solid/`: SRP, OCP ve LSP örneklerini içeren konsol projesi.
 - `../Demo/Demo.LifeTime/`: Singleton, Scoped ve Transient ömürlerini gösteren ASP.NET Core MVC projesi.
 - `ECommerce.slnx`: API, Application, Domain, Infrastructure, SOLID ve LifeTime demo projelerini içeren çözüm.
