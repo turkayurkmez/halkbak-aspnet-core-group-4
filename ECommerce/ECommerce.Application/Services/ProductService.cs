@@ -32,5 +32,8 @@ public class ProductService(IProductRepository productRepository) : IProductServ
         return product;
     }
 
-
+    public async Task<IReadOnlyList<ProductSummary>> GetProductsWithProjection()
+    {
+        return await productRepository.ListWithProjectionAsync();
+    }
 }

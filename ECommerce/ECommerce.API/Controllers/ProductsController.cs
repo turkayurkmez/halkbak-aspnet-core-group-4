@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using ECommerce.API.Options;
 using ECommerce.Application;
 using ECommerce.Application.Services;
@@ -31,6 +32,14 @@ namespace ECommerce.API.Controllers
 
             return Ok(products);
         }
+
+        [HttpGet("product-summary")]
+        public async Task<IActionResult> GetProjection()
+        {
+          var products = await productService.GetProductsWithProjection();
+          return Ok(products);
+        }
+
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
