@@ -2,9 +2,11 @@ using System.Diagnostics;
 using ECommerce.API.Middlewares;
 using ECommerce.API.Options;
 using ECommerce.Application;
+using ECommerce.Application.Contracts;
 using ECommerce.Application.Notifications;
 using ECommerce.Application.Services;
 using ECommerce.Infrastructure.Data;
+using ECommerce.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -28,10 +30,9 @@ var connectionString = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddDbContext<AppDbContext>(options=>options.UseSqlite(connectionString));
 
 builder.Services.AddScoped<NotificationService>();
-
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
 
 var app = builder.Build();
-
 
 //bu satırla birlikte çantanın fermuarını kapatmış oluyorsunuz.
 //build dediğinizde tüm httpContext nesnesi içinde olması gereken servisler ve middleware'ler hazırlanır.
@@ -68,6 +69,11 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    await DbSeeder.SeedAsync(db);
 }
 
 app.Run();
