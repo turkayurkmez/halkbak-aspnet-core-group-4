@@ -3,6 +3,7 @@ using ECommerce.Application.Contracts;
 using ECommerce.Domain;
 using ECommerce.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace ECommerce.Infrastructure.Repositories;
 
@@ -15,9 +16,9 @@ public class ProductRepository(AppDbContext db) : IProductRepository
         throw new NotImplementedException();
     }
 
-    public Task<IReadOnlyList<Product>> GetByCategoryAsync(int categoryId)
+    public async Task<IReadOnlyList<Product>> GetByCategoryAsync(int categoryId)
     {
-        throw new NotImplementedException();
+       return await db.Products.AsNoTracking().Where(p=>p.CategoryId == categoryId).ToListAsync();
     }
 
     public async Task<Product?> GetByIdAsync(int id)
@@ -25,9 +26,9 @@ public class ProductRepository(AppDbContext db) : IProductRepository
         return await db.Products.AsNoTracking().Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id);
     }
 
-    public Task<bool> IsExistsAsync(int id)
+    public async Task<bool> IsExistsAsync(int id)
     {
-        throw new NotImplementedException();
+        return await db.Products.AnyAsync(p=>p.Id == id);
     }
 
     public async Task<IReadOnlyList<Product>> ListAsync()
@@ -50,9 +51,12 @@ public class ProductRepository(AppDbContext db) : IProductRepository
         throw new NotImplementedException();
     }
 
-    public Task<IReadOnlyList<Product>> SearchByName(string name)
+    public async Task<IReadOnlyList<Product>> SearchByName(string name)
     {
-        throw new NotImplementedException();
+
+        var result = (IReadOnlyList<Product>) await db.Products.AsNoTracking().Where(p=>p.Name.Contains(name)).ToListAsync();
+
+        return result;
     }
 
     public void Update(Product entity)
