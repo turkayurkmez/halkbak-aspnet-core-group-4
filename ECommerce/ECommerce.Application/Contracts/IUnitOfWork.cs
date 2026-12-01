@@ -9,4 +9,6 @@ public interface IUnitOfWork : IDisposable
     IRepository<Category> Categories {get;}
 
     IRepository<Customer> Customers {get;}
+
+    Task<int> SaveChangesAsnc();
 }

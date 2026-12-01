@@ -5,9 +5,12 @@ using ECommerce.API.Options;
 using ECommerce.Application;
 using ECommerce.Application.Contracts;
 using ECommerce.Application.Notifications;
+using ECommerce.Application.Requests;
 using ECommerce.Application.Services;
+using ECommerce.Application.Validations;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -37,7 +40,11 @@ var connectionString = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddDbContext<AppDbContext>(options=>options.UseSqlite(connectionString));
 
 builder.Services.AddScoped<NotificationService>();
-builder.Services.AddScoped<IProductRepository, ProductRepository>();
+//UnitOfWork sayesinde tüm repository'leri tek tek eklemek yerine, sadece UoW nesnesini ekleyeceksiniz:
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+//Belirtilen sınıfın içine git ve IValitator veya AbstractValidator sınıflarından türeyen tüm validatörleri ekle:
+builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
 
 var app = builder.Build();
 

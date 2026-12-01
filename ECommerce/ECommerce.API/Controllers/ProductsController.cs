@@ -1,8 +1,10 @@
 using System.Runtime.InteropServices;
 using ECommerce.API.Options;
 using ECommerce.Application;
+using ECommerce.Application.Requests;
 using ECommerce.Application.Services;
 using ECommerce.Domain;
+using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -15,12 +17,13 @@ namespace ECommerce.API.Controllers
     {
 
         private readonly ShopOptions shopOptions;
-
         private readonly IProductService productService;
-        public ProductsController(IOptions<ShopOptions> options, IProductService productService )
+        private readonly IValidator<CreateProductRequest> createValidator;
+        public ProductsController(IOptions<ShopOptions> options, IProductService productService, IValidator<CreateProductRequest> validator)
         {
             shopOptions = options.Value;
             this.productService = productService;
+            this.createValidator = validator;
         }
         //action: Bir isteğin gideceği en son nokta (api için endpoint) - eğer controller kullanılıyorsa - o controller'ın action'udur.
         //bu action, 404, HTML, Json, File döndürebileceğine göre IActionResult bunların hepsini temsil ediyor demektir.
@@ -36,30 +39,48 @@ namespace ECommerce.API.Controllers
         [HttpGet("product-summary")]
         public async Task<IActionResult> GetProjection()
         {
-          var products = await productService.GetProductsWithProjection();
-          return Ok(products);
+            var products = await productService.GetProductsWithProjection();
+            return Ok(products);
         }
 
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
+
             var product = await productService.GetProductByIdAsync(id);
             return Ok(product);
         }
 
         [HttpPost("add")]
-        public async Task<IActionResult> Create(Product product)
+        public async Task<IActionResult> Create(CreateProductRequest product)
         {
+            var validation = await createValidator.ValidateAsync(product);
+            if (!validation.IsValid)
+            {
+            
+                return BadRequest(validation.Errors.Select(e=>new {e.PropertyName, e.ErrorMessage}));
+            }
             var created = await productService.CreateAsync(product);
-            return CreatedAtAction(nameof(GetById),new {id=created.Id}, created);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
 
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, Product product)
+        {
+            if (!await productService.IsExistsAsync(id))
+            {
+                return NotFound(new { message = $"{id} id'li ürün bulunamadı " });
+            }
+            await productService.UpdateAsync(product);
+            return NoContent();
         }
 
         [HttpGet("info")]
         public IActionResult GetInfo()
         {
-                    
+
             return Ok(shopOptions);
         }
     }

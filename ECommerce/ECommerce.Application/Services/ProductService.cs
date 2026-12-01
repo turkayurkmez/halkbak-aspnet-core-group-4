@@ -1,9 +1,10 @@
 ﻿using ECommerce.Application.Contracts;
+using ECommerce.Application.Requests;
 using ECommerce.Domain;
 
 namespace ECommerce.Application.Services;
 
-public class ProductService(IProductRepository productRepository) : IProductService
+public class ProductService(IUnitOfWork uow) : IProductService
 {
     // private readonly List<Product> inMemoryProducts = new()
     // {
@@ -18,22 +19,43 @@ public class ProductService(IProductRepository productRepository) : IProductServ
     public async Task<IReadOnlyList<Product>> GetAllAsync()
     {
        
-        return await productRepository.ListAsync();
+        return await uow.Products.ListAsync();
     }
 
     public async Task<Product?> GetProductByIdAsync(int id)
     {
-       return await  productRepository.GetByIdAsync(id);
+       return await uow.Products.GetByIdAsync(id);
     }
 
-    public async Task<Product> CreateAsync(Product product)
+    public async Task<Product> CreateAsync(CreateProductRequest request)
     {
-        await productRepository.AddAsync(product);
+        var product = new Product
+        {
+             CategoryId=request.CategoryId,
+             Name = request.Name,
+             Price = request.Price,
+             Sku = request.Sku,
+             Stock = request.Stock
+        };
+        await uow.Products.AddAsync(product);
+        await uow.SaveChangesAsnc();
         return product;
     }
 
     public async Task<IReadOnlyList<ProductSummary>> GetProductsWithProjection()
     {
-        return await productRepository.ListWithProjectionAsync();
+        return await uow.Products.ListWithProjectionAsync();
+    }
+
+    public async Task<bool> IsExistsAsync(int id)
+    {
+         return await uow.Products.IsExistsAsync(id);
+    }
+
+    public async Task UpdateAsync(Product product)
+    {
+        uow.Products.Update(product);
+        await uow.SaveChangesAsnc();
+
     }
 }
