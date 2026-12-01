@@ -1,8 +1,9 @@
 using System;
+using ECommerce.Domain;
 
 namespace ECommerce.Application.Contracts;
 
-public interface IRepository<T> where T:class, new()
+public interface IRepository<T> where T:class, IEntity,  new()
 {
    /*
      Tüm db nesneleri (tablolar) aynı fonksiyonları içerirler.     

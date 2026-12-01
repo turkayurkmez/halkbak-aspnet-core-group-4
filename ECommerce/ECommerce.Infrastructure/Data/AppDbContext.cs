@@ -30,6 +30,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                                      .HasForeignKey(p=>p.CategoryId)
                                      .OnDelete(DeleteBehavior.Restrict);
 
+       
+    
 
 
        modelBuilder.Entity<Order>().HasMany(o=>o.Items)

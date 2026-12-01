@@ -2,7 +2,7 @@
 
 namespace ECommerce.Domain;
 
-public class Product
+public class Product : IEntity
 {
     public int Id { get; set; }
     [Required(ErrorMessage = "Ürün adı dolu olmalıdır")]
