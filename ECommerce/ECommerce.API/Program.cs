@@ -4,6 +4,8 @@ using ECommerce.API.Middlewares;
 using ECommerce.API.Options;
 using ECommerce.Application;
 using ECommerce.Application.Contracts;
+using ECommerce.Application.Extensions;
+using ECommerce.Application.Mapping;
 using ECommerce.Application.Notifications;
 using ECommerce.Application.Requests;
 using ECommerce.Application.Services;
@@ -11,6 +13,7 @@ using ECommerce.Application.Validations;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
 using FluentValidation;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -30,21 +33,13 @@ builder.Services.AddOpenApi();
 
 builder.Services.Configure<ShopOptions>(builder.Configuration.GetSection(ShopOptions.SectionName));
 
-builder.Services.AddScoped<IProductService, ProductService>();
-builder.Services.AddScoped<IOrderService, OrderService>(); 
-builder.Services.AddSingleton<INotificationChannel, EmailChannel>();
-builder.Services.AddSingleton<INotificationChannel, SMSChannel>();
-builder.Services.AddSingleton<INotificationChannel, WhatsAppChannel>();
+//Application katmanında yer alan nesnelerin IoC kayıtları artık Application katmanında yapılıyor:
+builder.Services.AddApplication();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddDbContext<AppDbContext>(options=>options.UseSqlite(connectionString));
-
-builder.Services.AddScoped<NotificationService>();
 //UnitOfWork sayesinde tüm repository'leri tek tek eklemek yerine, sadece UoW nesnesini ekleyeceksiniz:
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-//Belirtilen sınıfın içine git ve IValitator veya AbstractValidator sınıflarından türeyen tüm validatörleri ekle:
-builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
 
 var app = builder.Build();
 

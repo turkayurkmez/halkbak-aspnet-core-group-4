@@ -1,6 +1,8 @@
 ﻿using ECommerce.Application.Contracts;
 using ECommerce.Application.Requests;
+using ECommerce.Application.Responses;
 using ECommerce.Domain;
+using Mapster;
 
 namespace ECommerce.Application.Services;
 
@@ -29,14 +31,17 @@ public class ProductService(IUnitOfWork uow) : IProductService
 
     public async Task<Product> CreateAsync(CreateProductRequest request)
     {
-        var product = new Product
-        {
-             CategoryId=request.CategoryId,
-             Name = request.Name,
-             Price = request.Price,
-             Sku = request.Sku,
-             Stock = request.Stock
-        };
+        // var product = new Product
+        // {
+        //      CategoryId=request.CategoryId,
+        //      Name = request.Name,
+        //      Price = request.Price,
+        //      Sku = request.Sku,
+        //      Stock = request.Stock
+        // };
+       var product = request.Adapt<Product>();
+
+
         await uow.Products.AddAsync(product);
         await uow.SaveChangesAsnc();
         return product;
@@ -57,5 +62,16 @@ public class ProductService(IUnitOfWork uow) : IProductService
         uow.Products.Update(product);
         await uow.SaveChangesAsnc();
 
+    }
+
+    public async Task<IReadOnlyList<ProductWithCategoryResponse>> GetProductsByCategory(int id)
+    {
+       var products = await uow.Products.GetByCategoryAsync(id); 
+       //var response = products.Select(p=> new ProductWithCategoryResponse(p.Name,p.Sku,p.Price,p.Stock, p.Category?.Name ?? ""))
+        //                      .ToList();
+
+        var response = products.Adapt<IReadOnlyList<ProductWithCategoryResponse>>();
+     
+       return response;
     }
 }

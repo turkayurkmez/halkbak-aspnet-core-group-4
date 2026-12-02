@@ -55,6 +55,7 @@ namespace ECommerce.API.Controllers
         [HttpPost("add")]
         public async Task<IActionResult> Create(CreateProductRequest product)
         {
+           
             var validation = await createValidator.ValidateAsync(product);
             if (!validation.IsValid)
             {
@@ -69,12 +70,24 @@ namespace ECommerce.API.Controllers
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, Product product)
         {
+            if (id != product.Id)
+            {
+                return BadRequest(new {message = "Güncelleme talebi hatalı!"});
+            }
+
             if (!await productService.IsExistsAsync(id))
             {
                 return NotFound(new { message = $"{id} id'li ürün bulunamadı " });
             }
             await productService.UpdateAsync(product);
             return NoContent();
+        }
+
+        [HttpGet("from-category/{id:int}")]
+        public async Task<IActionResult> GetByCategory(int id)
+        {
+            var products = await productService.GetProductsByCategory(id);            
+            return Ok(products);
         }
 
         [HttpGet("info")]

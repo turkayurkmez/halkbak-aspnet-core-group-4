@@ -11,7 +11,7 @@ public class ProductRepository(AppDbContext db) : Repository<Product>(db), IProd
 {
     public async Task<IReadOnlyList<Product>> GetByCategoryAsync(int categoryId)
     {
-        return await db.Products.AsNoTracking().Where(p => p.CategoryId == categoryId).ToListAsync();
+        return await db.Products.AsNoTracking().Include(p=>p.Category).Where(p => p.CategoryId == categoryId).ToListAsync();
     }
     public async Task<IReadOnlyList<ProductSummary>> ListWithProjectionAsync()
     {
