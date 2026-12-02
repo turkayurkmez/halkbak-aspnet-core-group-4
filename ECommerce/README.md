@@ -4,9 +4,17 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 1 Aralık 2026
+
+- **IEntity ve genel depo:** `ECommerce.Domain/IEntity.cs`, yalnızca `Id` alanını tanımlayan bir işaretleyici (marker) arayüzdür; `Product`, `Category`, `Customer`, `Order` ve `OrderItem` bu arayüzü uygular. `IRepository<T>` kısıtı `IEntity` içerecek şekilde güncellendi. `Repository<T>`, ortak işlemleri (`AddAsync`, `GetByIdAsync`, `IsExistsAsync`, `ListAsync`, `Update`, `Remove`) tek yerde uygular; `ProductRepository` bu sınıftan türer ve yalnızca ürüne özgü sorguları barındırır.
+- **Unit of Work:** `IUnitOfWork`, `Products`, `Categories` ve `Customers` depolarını ve `SaveChangesAsnc()` metodunu sunar (metot adındaki yazım hatası koddaki haliyle bırakılmıştır). `UnitOfWork` bu depoları aynı `AppDbContext` üzerinden oluşturur; `DbUpdateException` hatalarını `InvalidOperationException` olarak sarar. `Program.cs` içinde tek tek depo kaydı yerine yalnızca `IUnitOfWork` scoped olarak eklenir ve `ProductService` artık `IUnitOfWork` kullanır.
+- **Ürün oluşturma ve güncelleme:** `POST /api/products/add` artık `Product` yerine `CreateProductRequest` (ad, SKU, fiyat, stok, kategori kimliği) alır; servis bu istekten `Product` üretip kaydeder ve değişiklikleri `SaveChangesAsnc()` ile yazar. Yeni `PUT /api/products/{id}` endpoint'i ürün yoksa `404` ve mesaj, varsa güncelleme sonrası `204 NoContent` döndürür.
+- **FluentValidation:** `CreateProductRequestValidator` ad (zorunlu, 2-200 karakter), fiyat (0'dan büyük) ve stok (negatif olamaz) kurallarını denetler. Validatörler `AddValidatorsFromAssemblyContaining` ile toplu kaydedilir; `ProductsController.Create` geçersiz istekte `400 BadRequest` ile `PropertyName` ve `ErrorMessage` listesini döndürür.
+- **Örneğin sınırları:** `UnitOfWork` içindeki depo özellikleri oluşturduğu nesneyi alanda saklamaz; her erişimde yeni depo örneği üretilir (aynı `AppDbContext` paylaşıldığı için çalışmayı bozmaz). `PUT` endpoint'i istek gövdesindeki `Product` için doğrulama yapmaz ve rota kimliği ile gövdedeki kimliğin eşleştiğini denetlemez. Kategori kimliğinin varlığı doğrulanmaz.
+
 ### 30 Kasım 2026
 
-- **Ürün deposu ve servis:** `ProductRepository`, `AppDbContext` üzerinden ürün verilerini okur ve `Program.cs` içinde `IProductRepository` olarak scoped kaydedilir. `ProductService`, listeleme ve kimliğe göre getirme işlemlerini artık bu depoya yönlendirir; sorgularda `AsNoTracking` kullanılır ve ürün detayı kategoriyle birlikte yüklenir.
+- **Ürün deposu ve servis:** `ProductRepository`, `AppDbContext` üzerinden ürün verilerini okur ve `Program.cs` içinde `IProductRepository` olarak scoped kaydedilir. (1 Aralık'tan itibaren kayıt `IUnitOfWork` üzerinden yapılır.) `ProductService`, listeleme ve kimliğe göre getirme işlemlerini artık bu depoya yönlendirir; sorgularda `AsNoTracking` kullanılır ve ürün detayı kategoriyle birlikte yüklenir.
 - **Asenkron sorgular:** Depoda kategoriye göre listeleme (`GetByCategoryAsync`), ada göre arama (`SearchByName`) ve ürünün varlığını kontrol etme (`IsExistsAsync`) EF Core asenkron sorgularıyla uygulanır.
 - **Projeksiyon:** `ProductSummary`, ürünün yalnızca kimlik, ad ve fiyat alanlarını taşıyan bir kayıt türüdür. `ListWithProjectionAsync`, `Select` ile bu alanları veritabanından seçer; `GET /api/products/product-summary` sonucu döndürür.
 - **Veritabanı tohumlama:** `DbSeeder`, Development ortamında uygulama başlarken migration'ları uygular; henüz kategori yoksa üç kategori ve örnek ürünleri ekler. Tohumlama yalnızca kategori tablosu boşken yapılır.
@@ -107,9 +115,10 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.API/Properties/launchSettings.json`: Geliştirme ve üretim başlatma profilleri.
 - `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; repository tabanlı ürün servisi ve örnek sipariş servisi.
 - `ECommerce.Application/Notifications/`: Bildirim kanalı arayüzü, kanal uygulamaları ve bildirim servisi.
-- `ECommerce.Application/Contracts/`: Repository arayüzleri (`IRepository<T>`, `IProductRepository`).
-- `ECommerce.Domain/`: Ürün, kategori, müşteri, sipariş ve sipariş kalemi modelleri.
-- `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, ürün deposu (`ProductRepository`), `DbSeeder`, `Data/Migrations` ve `dotnet-ef` araç tanımı.
+- `ECommerce.Application/Contracts/`: Repository ve Unit of Work arayüzleri (`IRepository<T>`, `IProductRepository`, `IUnitOfWork`).
+- `ECommerce.Application/Requests/` ve `ECommerce.Application/Validations/`: İstek modelleri (`CreateProductRequest`) ve FluentValidation doğrulayıcıları.
+- `ECommerce.Domain/`: `IEntity` işaretleyici arayüzü; ürün, kategori, müşteri, sipariş ve sipariş kalemi modelleri.
+- `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, genel `Repository<T>`, `ProductRepository`, `UnitOfWork`, `DbSeeder`, `Data/Migrations` ve `dotnet-ef` araç tanımı.
 - `../Demo/Demo.Solid/`: SRP, OCP ve LSP örneklerini içeren konsol projesi.
 - `../Demo/Demo.LifeTime/`: Singleton, Scoped ve Transient ömürlerini gösteren ASP.NET Core MVC projesi.
 - `ECommerce.slnx`: API, Application, Domain, Infrastructure, SOLID ve LifeTime demo projelerini içeren çözüm.
