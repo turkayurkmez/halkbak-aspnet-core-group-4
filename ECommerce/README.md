@@ -4,6 +4,14 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 2 Aralık 2026
+
+- **Kategoriye göre ürünler:** `GET /api/products/from-category/{id}` endpoint'i kategoriye ait ürünleri döndürür. `ProductRepository.GetByCategoryAsync`, kategori ilişkisini `Include` ile yükler; servis sonuçları `ProductWithCategoryResponse` biçimine Mapster ile dönüştürür (`Name`, `Sku`, `Price`, `Stock`, `CategoryName`).
+- **Mapster ile eşleme:** `ProductMappingConfig`, `Product` → `ProductWithCategoryResponse` dönüşümünde kategori adını, kategori yoksa boş metin olarak belirler. `CreateProductRequest` → `Product` eşlemesinde veritabanı kimliği ve kategori gezinme özelliği eşlemeden çıkarılır; ürün oluşturma servisi elle alan kopyalamak yerine `Adapt<Product>()` kullanır.
+- **Merkezi Application kayıtları:** Servisler, bildirim kanalları, FluentValidation doğrulayıcıları ve Mapster ayarları `ECommerce.Application/Extensions/ApplicationExtensions.cs` içindeki `AddApplication()` üzerinden kaydedilir. API başlangıcındaki ayrı ayrı servis ve validatör kayıtları bu uzantı çağrısıyla değiştirilmiştir; `IUnitOfWork` ve `AppDbContext` kayıtları API tarafında kalır.
+- **Ürün isteği doğrulaması:** SKU zorunludur ve yalnızca büyük harf, rakam ve tire içeren 4-20 karakterlik biçime (`^[A-Z0-9-]{4,20}$`) uymalıdır. Kategori kimliği de asenkron olarak veritabanında aranır; mevcut olmayan kategori için doğrulama hatası döner. Ad, fiyat ve stok kuralları da uygulanmaya devam eder.
+- **Güncelleme kimliği kontrolü:** `PUT /api/products/{id}` isteğinde rota kimliği ile gövdedeki ürün kimliği eşleşmezse işlem yapılmadan `400 BadRequest` döndürülür; eşleşme halinde ürün yoksa `404`, varsa güncelleme sonrası `204 NoContent` döner.
+
 ### 1 Aralık 2026
 
 - **IEntity ve genel depo:** `ECommerce.Domain/IEntity.cs`, yalnızca `Id` alanını tanımlayan bir işaretleyici (marker) arayüzdür; `Product`, `Category`, `Customer`, `Order` ve `OrderItem` bu arayüzü uygular. `IRepository<T>` kısıtı `IEntity` içerecek şekilde güncellendi. `Repository<T>`, ortak işlemleri (`AddAsync`, `GetByIdAsync`, `IsExistsAsync`, `ListAsync`, `Update`, `Remove`) tek yerde uygular; `ProductRepository` bu sınıftan türer ve yalnızca ürüne özgü sorguları barındırır.
@@ -18,7 +26,7 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 - **Asenkron sorgular:** Depoda kategoriye göre listeleme (`GetByCategoryAsync`), ada göre arama (`SearchByName`) ve ürünün varlığını kontrol etme (`IsExistsAsync`) EF Core asenkron sorgularıyla uygulanır.
 - **Projeksiyon:** `ProductSummary`, ürünün yalnızca kimlik, ad ve fiyat alanlarını taşıyan bir kayıt türüdür. `ListWithProjectionAsync`, `Select` ile bu alanları veritabanından seçer; `GET /api/products/product-summary` sonucu döndürür.
 - **Veritabanı tohumlama:** `DbSeeder`, Development ortamında uygulama başlarken migration'ları uygular; henüz kategori yoksa üç kategori ve örnek ürünleri ekler. Tohumlama yalnızca kategori tablosu boşken yapılır.
-- **Serileştirme ve tamamlanmamış işlemler:** API JSON ayarları döngüsel referansları yok sayar ve null alanları yanıta yazmaz. Depodaki `AddAsync`, `Update` ve `Remove` henüz uygulanmamıştır; bu nedenle ürün oluşturma akışı da şu an tamamlanmış değildir.
+- **Serileştirme ve o günkü uygulama durumu:** API JSON ayarları döngüsel referansları yok sayar ve null alanları yanıta yazmaz. 30 Kasım itibarıyla depodaki `AddAsync`, `Update` ve `Remove` henüz uygulanmamış, ürün oluşturma akışı tamamlanmamıştı; bu akış 1 Aralık'ta Unit of Work ile tamamlandı.
 
 ### 27 Kasım 2026
 
@@ -116,6 +124,8 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; repository tabanlı ürün servisi ve örnek sipariş servisi.
 - `ECommerce.Application/Notifications/`: Bildirim kanalı arayüzü, kanal uygulamaları ve bildirim servisi.
 - `ECommerce.Application/Contracts/`: Repository ve Unit of Work arayüzleri (`IRepository<T>`, `IProductRepository`, `IUnitOfWork`).
+- `ECommerce.Application/Extensions/`: Application servisleri, doğrulayıcıları ve eşleme ayarları için `AddApplication()` DI uzantısı.
+- `ECommerce.Application/Mapping/` ve `ECommerce.Application/Responses/`: Mapster eşleme yapılandırması ve ürün-kategori yanıt modeli.
 - `ECommerce.Application/Requests/` ve `ECommerce.Application/Validations/`: İstek modelleri (`CreateProductRequest`) ve FluentValidation doğrulayıcıları.
 - `ECommerce.Domain/`: `IEntity` işaretleyici arayüzü; ürün, kategori, müşteri, sipariş ve sipariş kalemi modelleri.
 - `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, genel `Repository<T>`, `ProductRepository`, `UnitOfWork`, `DbSeeder`, `Data/Migrations` ve `dotnet-ef` araç tanımı.
