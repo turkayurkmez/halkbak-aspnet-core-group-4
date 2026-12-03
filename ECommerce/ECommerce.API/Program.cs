@@ -5,6 +5,7 @@ using ECommerce.API.Options;
 using ECommerce.Application;
 using ECommerce.Application.Contracts;
 using ECommerce.Application.Extensions;
+using ECommerce.Application.Features.Product.Commands;
 using ECommerce.Application.Mapping;
 using ECommerce.Application.Notifications;
 using ECommerce.Application.Requests;
@@ -34,6 +35,7 @@ builder.Services.AddOpenApi();
 builder.Services.Configure<ShopOptions>(builder.Configuration.GetSection(ShopOptions.SectionName));
 
 //Application katmanında yer alan nesnelerin IoC kayıtları artık Application katmanında yapılıyor:
+builder.Services.AddScoped<CreateProductCommandHandler>();
 builder.Services.AddApplication();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");

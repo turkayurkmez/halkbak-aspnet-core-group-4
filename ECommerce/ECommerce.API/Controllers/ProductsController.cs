@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ECommerce.API.Options;
 using ECommerce.Application;
+using ECommerce.Application.Features.Product.Commands;
 using ECommerce.Application.Requests;
 using ECommerce.Application.Services;
 using ECommerce.Domain;
@@ -19,11 +20,13 @@ namespace ECommerce.API.Controllers
         private readonly ShopOptions shopOptions;
         private readonly IProductService productService;
         private readonly IValidator<CreateProductRequest> createValidator;
-        public ProductsController(IOptions<ShopOptions> options, IProductService productService, IValidator<CreateProductRequest> validator)
+        private readonly CreateProductCommandHandler createProductCommand;
+        public ProductsController(IOptions<ShopOptions> options, IProductService productService, IValidator<CreateProductRequest> validator, CreateProductCommandHandler createProductCommand)
         {
             shopOptions = options.Value;
             this.productService = productService;
             this.createValidator = validator;
+            this.createProductCommand = createProductCommand;
         }
         //action: Bir isteğin gideceği en son nokta (api için endpoint) - eğer controller kullanılıyorsa - o controller'ın action'udur.
         //bu action, 404, HTML, Json, File döndürebileceğine göre IActionResult bunların hepsini temsil ediyor demektir.
@@ -62,7 +65,7 @@ namespace ECommerce.API.Controllers
             
                 return BadRequest(validation.Errors.Select(e=>new {e.PropertyName, e.ErrorMessage}));
             }
-            var created = await productService.CreateAsync(product);
+            var created = await createProductCommand.Handle(product);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
 
         }

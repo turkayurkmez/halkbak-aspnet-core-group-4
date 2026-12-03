@@ -16,4 +16,16 @@ public interface IProductService
 
     Task<bool> IsExistsAsync(int id);  
     Task UpdateAsync(Product product);
+
+    /*
+      Soru: Buraya neden bir fonksiyon eklerim?
+      Cevap: ECommerce Uygulamasının ürün ile ilgili yeni bir özelliği eklendiğinde
+      Kısa formül Özellik = fonksiyon.
+
+      Özellik = class'lar
+      Vertical Slice: Dikey dilim.
+      Fonksiyonları arttırmak -> şişman nesne
+      Sınıfları arttırmak -> Aynı katmanda çok dosya.
+
+    */
 }
