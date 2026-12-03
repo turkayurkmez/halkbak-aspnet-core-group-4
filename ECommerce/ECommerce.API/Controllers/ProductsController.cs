@@ -2,10 +2,12 @@ using System.Runtime.InteropServices;
 using ECommerce.API.Options;
 using ECommerce.Application;
 using ECommerce.Application.Features.Product.Commands;
+using ECommerce.Application.Notifications;
 using ECommerce.Application.Requests;
 using ECommerce.Application.Services;
 using ECommerce.Domain;
 using FluentValidation;
+using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -20,13 +22,13 @@ namespace ECommerce.API.Controllers
         private readonly ShopOptions shopOptions;
         private readonly IProductService productService;
         private readonly IValidator<CreateProductRequest> createValidator;
-        private readonly CreateProductCommandHandler createProductCommand;
-        public ProductsController(IOptions<ShopOptions> options, IProductService productService, IValidator<CreateProductRequest> validator, CreateProductCommandHandler createProductCommand)
+        private readonly IMediator mediator;
+        public ProductsController(IOptions<ShopOptions> options, IProductService productService, IValidator<CreateProductRequest> validator, IMediator mediator)
         {
             shopOptions = options.Value;
             this.productService = productService;
             this.createValidator = validator;
-            this.createProductCommand = createProductCommand;
+            this.mediator = mediator;
         }
         //action: Bir isteğin gideceği en son nokta (api için endpoint) - eğer controller kullanılıyorsa - o controller'ın action'udur.
         //bu action, 404, HTML, Json, File döndürebileceğine göre IActionResult bunların hepsini temsil ediyor demektir.
@@ -34,7 +36,8 @@ namespace ECommerce.API.Controllers
         public async Task<IActionResult> Get()
         {
             //controller, productService'in ne yaptığını biliyor mu?
-            var products = await productService.GetAllAsync();
+            var request = new GetProductsRequest();
+            var products = await mediator.Send(request);
 
             return Ok(products);
         }
@@ -58,14 +61,18 @@ namespace ECommerce.API.Controllers
         [HttpPost("add")]
         public async Task<IActionResult> Create(CreateProductRequest product)
         {
-           
-            var validation = await createValidator.ValidateAsync(product);
-            if (!validation.IsValid)
-            {
+            //Artık mediator.Send() önce behavior'a gönderecek ve hiçbir yazılımcı aşağdaki kodu 
+            //endpoint içinde yazmak zorunda kalmayacak.
+            // var validation = await createValidator.ValidateAsync(product);
+            // if (!validation.IsValid)
+            // {
             
-                return BadRequest(validation.Errors.Select(e=>new {e.PropertyName, e.ErrorMessage}));
-            }
-            var created = await createProductCommand.Handle(product);
+            //     return BadRequest(validation.Errors.Select(e=>new {e.PropertyName, e.ErrorMessage}));
+            // }
+            var created = await mediator.Send(product);
+            var productCreated = new ProductCreatedNotification(created.Id, created.Name);
+            //DEMO: publish ile bildirim yapıldı.
+            await mediator.Publish(productCreated);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
 
         }

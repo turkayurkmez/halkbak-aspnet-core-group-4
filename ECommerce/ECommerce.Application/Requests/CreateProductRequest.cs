@@ -1,4 +1,6 @@
 using System;
+using ECommerce.Application.Responses;
+using MediatR;
 
 namespace ECommerce.Application.Requests;
 
@@ -13,4 +15,4 @@ namespace ECommerce.Application.Requests;
   
 }
 */
-public record CreateProductRequest(string Name, string Sku, decimal Price, int Stock, int CategoryId);
+public record CreateProductRequest(string Name, string Sku, decimal Price, int Stock, int CategoryId) : IRequest<CreatedProductResponse>;
