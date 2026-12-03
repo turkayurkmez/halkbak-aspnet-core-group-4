@@ -4,6 +4,13 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 3 Aralık 2026
+
+- **MediatR ile ürün oluşturma:** `POST /api/products/add`, `CreateProductRequest`'i `IMediator.Send` ile `CreateProductCommandHandler`'a gönderir. Handler isteği `Product` modeline Mapster ile dönüştürür, `IUnitOfWork` üzerinden kaydeder ve `CreatedProductResponse` döndürür; controller bu yanıtla `201 Created` ve ürünün detay adresini üretir.
+- **MediatR ile ürün listeleme:** `GET /api/products`, `GetProductsRequest` sorgusunu mediator üzerinden `GetProductsQueryHandler`'a gönderir. Handler ürünleri `IUnitOfWork` üzerinden alır, `ProductListResponse` listesine eşler ve controller `200 OK` ile döndürür.
+- **Pipeline doğrulaması:** `AddApplication()` MediatR handler'larını assembly taramasıyla kaydeder ve `ValidationBehavior<TRequest, TResponse>`'ı açık pipeline behavior olarak ekler. Behavior, istek için kayıtlı FluentValidation doğrulayıcılarını çalıştırır; hata varsa `ValidationException` fırlatıp handler'ın çalışmasını engeller. Mevcut `ExceptionHandlingMiddleware` bu istisnayı genel hata olarak ele aldığından yanıt `400` değil `500` olur.
+- **Ürün oluşturma bildirimi:** Oluşturma başarılı olduktan sonra controller `ProductCreatedNotification`'ı `mediator.Publish` ile yayımlar. Bildirim handler'ı ürün kimliği ve adını bilgi seviyesinde loglar; harici bir bildirim kanalı çağırmaz.
+
 ### 2 Aralık 2026
 
 - **Kategoriye göre ürünler:** `GET /api/products/from-category/{id}` endpoint'i kategoriye ait ürünleri döndürür. `ProductRepository.GetByCategoryAsync`, kategori ilişkisini `Include` ile yükler; servis sonuçları `ProductWithCategoryResponse` biçimine Mapster ile dönüştürür (`Name`, `Sku`, `Price`, `Stock`, `CategoryName`).
@@ -122,11 +129,13 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.API/appsettings*.json`: Temel ve ortama özgü yapılandırma.
 - `ECommerce.API/Properties/launchSettings.json`: Geliştirme ve üretim başlatma profilleri.
 - `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; repository tabanlı ürün servisi ve örnek sipariş servisi.
-- `ECommerce.Application/Notifications/`: Bildirim kanalı arayüzü, kanal uygulamaları ve bildirim servisi.
+- `ECommerce.Application/Features/`: MediatR ürün oluşturma komutu ve ürün listeleme sorgusu handler'ları.
+- `ECommerce.Application/Behaviors/`: İstek handler'larından önce FluentValidation doğrulayıcılarını çalıştıran MediatR pipeline behavior'ı.
+- `ECommerce.Application/Notifications/`: Bildirim kanalı arayüzü, kanal uygulamaları ve bildirim servisi; ayrıca ürün oluşturma MediatR bildirimi ve log handler'ı.
 - `ECommerce.Application/Contracts/`: Repository ve Unit of Work arayüzleri (`IRepository<T>`, `IProductRepository`, `IUnitOfWork`).
 - `ECommerce.Application/Extensions/`: Application servisleri, doğrulayıcıları ve eşleme ayarları için `AddApplication()` DI uzantısı.
 - `ECommerce.Application/Mapping/` ve `ECommerce.Application/Responses/`: Mapster eşleme yapılandırması ve ürün-kategori yanıt modeli.
-- `ECommerce.Application/Requests/` ve `ECommerce.Application/Validations/`: İstek modelleri (`CreateProductRequest`) ve FluentValidation doğrulayıcıları.
+- `ECommerce.Application/Requests/` ve `ECommerce.Application/Validations/`: MediatR istekleri (`CreateProductRequest`, `GetProductsRequest`) ve FluentValidation doğrulayıcıları.
 - `ECommerce.Domain/`: `IEntity` işaretleyici arayüzü; ürün, kategori, müşteri, sipariş ve sipariş kalemi modelleri.
 - `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, genel `Repository<T>`, `ProductRepository`, `UnitOfWork`, `DbSeeder`, `Data/Migrations` ve `dotnet-ef` araç tanımı.
 - `../Demo/Demo.Solid/`: SRP, OCP ve LSP örneklerini içeren konsol projesi.
