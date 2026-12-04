@@ -1,4 +1,5 @@
 using System;
+using ECommerce.Application.Auth;
 using ECommerce.Application.Behaviors;
 using ECommerce.Application.Features.Product.Commands;
 using ECommerce.Application.Mapping;
@@ -36,6 +37,8 @@ public static class ApplicationExtensions
             option.RegisterServicesFromAssemblyContaining<CreateProductCommandHandler>();
             option.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+
+        services.AddSingleton<InMemoryUsers>();
 
         return services;
     }

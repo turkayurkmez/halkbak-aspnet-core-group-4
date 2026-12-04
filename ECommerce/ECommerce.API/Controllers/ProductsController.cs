@@ -8,6 +8,7 @@ using ECommerce.Application.Services;
 using ECommerce.Domain;
 using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -58,6 +59,7 @@ namespace ECommerce.API.Controllers
             return Ok(product);
         }
 
+        [Authorize]
         [HttpPost("add")]
         public async Task<IActionResult> Create(CreateProductRequest product)
         {

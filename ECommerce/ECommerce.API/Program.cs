@@ -15,8 +15,11 @@ using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
 using FluentValidation;
 using Mapster;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +29,11 @@ builder.Services.AddControllers()
                     option.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
                     option.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
                 });
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer();
+               
+builder.Services.AddAuthorization();
 
 //HttpContext nesnesinin oluştuğu yer burasıdır. Nesne içinde yer almasını istediğiniz servisler 
 // ve middleware'ler builder üzerinde tanımlanmalıdır.
@@ -68,8 +76,13 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<RequestTimingMiddleware>();
 
+
+
 var currency = app.Configuration["Shop:Currency"];
 app.Logger.LogWarning("DİKKAT!!! Currencu değeri: {currency}",currency);
+
+app.UseAuthentication(); //sen kimsin?
+app.UseAuthorization(); //bunu yapmaya yetkin var mı?
 
 app.MapGet("/ping", () => Results.Ok(new {durum="3. Aşama: Uygulama ayakta!"}));
 app.MapGet("/hata", () => { throw new InvalidOperationException();});
