@@ -26,10 +26,10 @@ public static class ApplicationExtensions
         services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
         //eğer özel bir mapping konfügrasyonunuz varsa aşağıdaki ayarlarla konfigürasyonu kaydedin:
         //Özel bir şey yoksa çok da gerekli değil. 
-        TypeAdapterConfig.GlobalSettings.Default.RequireDestinationMemberSource(true);
-        TypeAdapterConfig.GlobalSettings.Scan(typeof(ProductMappingConfig).Assembly);
-        services.AddMapster();
-        TypeAdapterConfig.GlobalSettings.Compile();
+        // TypeAdapterConfig.GlobalSettings.Default.RequireDestinationMemberSource(true);
+        // TypeAdapterConfig.GlobalSettings.Scan(typeof(ProductMappingConfig).Assembly);
+        // services.AddMapster();
+        // TypeAdapterConfig.GlobalSettings.Compile();
 
 
         services.AddMediatR(option=>{

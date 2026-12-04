@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using FluentValidation;
 using MediatR;
 
@@ -23,7 +24,7 @@ public class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TReq
 
        if (failures.Count != 0)
        {
-          throw new ValidationException(failures);
+          throw new FluentValidation.ValidationException(failures);
        }
 
        return await next();
