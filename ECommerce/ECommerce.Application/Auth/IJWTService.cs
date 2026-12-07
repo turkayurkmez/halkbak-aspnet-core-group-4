@@ -45,14 +45,14 @@ public class JwtService : IJWTService
                 ["sub"] = user.Id,
                 [JwtRegisteredClaimNames.Email] = user.Email,
                 [JwtRegisteredClaimNames.Name] = user.FullName,
-                [JwtRegisteredClaimNames.Birthdate] = user.BirthDate,
+                [JwtRegisteredClaimNames.Birthdate] = user.BirthDate.ToString("yyyy-MM-dd"),
                 ["role"] = user.Roles
                 //["takim"] = user.Team - Örnektir. token body'si içinde kullanıcıya ait rıza alınmış ve sistem tarafından 
                 //erişilebilecek bilgiler.
 
             },
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigninKey)),
-                                                             SecurityAlgorithms.Sha256)
+            SigningCredentials = new SigningCredentials( key: new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtService.SigninKey)),
+                                                         algorithm:SecurityAlgorithms.HmacSha256)
        };
 
        var tokenHandler = new JsonWebTokenHandler();

@@ -1,8 +1,12 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using ECommerce.API.Middlewares;
+using ECommerce.API.OpenApi;
 using ECommerce.API.Options;
 using ECommerce.Application;
+using ECommerce.Application.Auth;
 using ECommerce.Application.Contracts;
 using ECommerce.Application.Extensions;
 using ECommerce.Application.Features.Product.Commands;
@@ -18,6 +22,7 @@ using Mapster;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 
@@ -31,14 +36,38 @@ builder.Services.AddControllers()
                 });
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer();
-               
+                .AddJwtBearer(
+                    bearer =>
+                    {
+                        bearer.MapInboundClaims = false;
+                        bearer.TokenValidationParameters = new TokenValidationParameters
+                        {
+                            ValidateIssuer = true,
+                            ValidIssuer = JwtService.Issuer,
+                            ValidateAudience = true,
+                            ValidAudience = JwtService.Audience,
+                            ValidateIssuerSigningKey = true,
+                            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtService.SigninKey)),
+                            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                            ValidateLifetime = true,
+                            RoleClaimType = "role",
+
+                        };
+
+
+                    }
+                );
+
 builder.Services.AddAuthorization();
 
 //HttpContext nesnesinin oluştuğu yer burasıdır. Nesne içinde yer almasını istediğiniz servisler 
 // ve middleware'ler builder üzerinde tanımlanmalıdır.
 //Yani alet çantasını hazırladığınız yer burasıdır.
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTranformer>();
+    options.AddOperationTransformer<AuthorizeOperationTransformer>();
+});
 
 builder.Services.Configure<ShopOptions>(builder.Configuration.GetSection(ShopOptions.SectionName));
 
@@ -47,7 +76,7 @@ builder.Services.AddScoped<CreateProductCommandHandler>();
 builder.Services.AddApplication();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
-builder.Services.AddDbContext<AppDbContext>(options=>options.UseSqlite(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 //UnitOfWork sayesinde tüm repository'leri tek tek eklemek yerine, sadece UoW nesnesini ekleyeceksiniz:
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -79,20 +108,25 @@ app.UseMiddleware<RequestTimingMiddleware>();
 
 
 var currency = app.Configuration["Shop:Currency"];
-app.Logger.LogWarning("DİKKAT!!! Currencu değeri: {currency}",currency);
+app.Logger.LogWarning("DİKKAT!!! Currencu değeri: {currency}", currency);
 
 app.UseAuthentication(); //sen kimsin?
 app.UseAuthorization(); //bunu yapmaya yetkin var mı?
 
-app.MapGet("/ping", () => Results.Ok(new {durum="3. Aşama: Uygulama ayakta!"}));
-app.MapGet("/hata", () => { throw new InvalidOperationException();});
+app.MapGet("/ping", () => Results.Ok(new { durum = "3. Aşama: Uygulama ayakta!" }));
+app.MapGet("/hata", () => { throw new InvalidOperationException(); });
 
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("ECommerce API")
+               .AddPreferredSecuritySchemes("Bearer");
+
+    });
 
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

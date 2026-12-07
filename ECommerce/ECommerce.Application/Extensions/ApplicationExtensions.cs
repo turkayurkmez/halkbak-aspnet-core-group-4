@@ -39,6 +39,7 @@ public static class ApplicationExtensions
         });
 
         services.AddSingleton<InMemoryUsers>();
+        services.AddScoped<IJWTService,JwtService>();
 
         return services;
     }

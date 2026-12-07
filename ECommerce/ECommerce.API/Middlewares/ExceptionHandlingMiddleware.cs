@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.IdentityModel.Tokens;
 
 namespace ECommerce.API.Middlewares;
 
@@ -29,6 +30,11 @@ public class ExceptionHandlingMiddleware
 
             _logger.LogWarning("Doğrulama hatası: {Method} -> {Path} : 400 {ErrorCount} ", context.Request.Method, context.Request.Path, errors.Count);
             await Results.ValidationProblem(errors).ExecuteAsync(context);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsJsonAsync(new {error=ex.Message});
         }
         catch (System.Exception ex)
         {
