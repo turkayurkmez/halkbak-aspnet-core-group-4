@@ -4,6 +4,20 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 7 Aralık 2026
+
+- **JWT üretimi:** `JwtService.CreateToken`, `SecurityTokenDescriptor` ile issuer, audience, `IssuedAt`, `NotBefore` ve 15 dakikalık `Expires` değerlerini belirler, token'ı `JsonWebTokenHandler` ile üretip `AuthResponse(Token, expires)` döndürür. Claim'ler `sub` (kullanıcı kimliği), `email`, `name`, `birthdate` (`yyyy-MM-dd`) ve `role`'dür. İmza için simetrik anahtar ve `SecurityAlgorithms.HmacSha256` kullanılır (`SecurityAlgorithms.Sha256` bir imzalama değil özet algoritmasıdır). `IJWTService` → `JwtService` kaydı `AddApplication()` içinde scoped olarak yapılır.
+- **Token gövdesi:** Claim'lere yalnızca kullanıcının rızası olan ve sistemin erişmesi gereken bilgiler konmalıdır. Gövde şifrelenmez, imzalanır; token'ı ele geçiren herkes içeriğini okuyabilir.
+- **Token doğrulama:** `AddJwtBearer` artık `TokenValidationParameters` ile issuer, audience, imzalama anahtarı, algoritma (`HS256`) ve geçerlilik süresini denetler. `MapInboundClaims = false` claim adlarının token'daki haliyle kalmasını sağlar; `RoleClaimType = "role"` rollerin hangi claim'den okunacağını belirtir.
+- **Kayıt (register):** `POST /api/auth/register`, `RegisterRequest`'i mediator ile `RegisterCommandHandler`'a gönderir. Handler yeni kimliği `InMemoryUsers.LastId + 1` ile hesaplar, kullanıcıyı `Customer` rolüyle ekler ve token ile `201 Created` döner. `RegisterRequestValidator` e-postanın dolu ve geçerli biçimde olmasını, doğum tarihinin gelecekte olmamasını denetler.
+- **Giriş (login):** `POST /api/auth/login`, `LoginRequest(Email, Password)`'ü `LoginCommandHandler`'a gönderir; bilgiler doğruysa token ile `200 OK` döner. Hatalıysa handler `UnauthorizedAccessException` fırlatır, `ExceptionHandlingMiddleware` bunu yakalayıp `401` ve hata mesajı döndürür. E-posta mı parola mı yanlış olduğu belirtilmez.
+- **OpenAPI ve Scalar'da Bearer:** `BearerSecuritySchemeTranformer` (document transformer) OpenAPI belgesine `Bearer` güvenlik şemasını ekler. `AuthorizeOperationTransformer` (operation transformer) bu gereksinimi yalnızca `[Authorize]` taşıyan ve `[AllowAnonymous]` olmayan işlemlere uygular. Scalar'da başlık `ECommerce API`, tercih edilen şema `Bearer` olarak ayarlandı.
+- **Roller:** Örnek kullanıcılardan yalnızca `admin@shop.local` `Admin` rolünde kaldı; `filiz@shop.local` ve `can@shop.local` `Customer` oldu.
+- **Repo temizliği:** SQLite'ın geçici `ecommerce.db-shm` ve `ecommerce.db-wal` dosyaları repodan kaldırıldı.
+- **Örneğin sınırları:** Kayıtlı bir e-postayla tekrar kayıt olunursa `400`/`409` yerine `500` döner. Parola ve ad soyad doğrulanmaz. Kullanıcılar bellekte tutulduğundan uygulama yeniden başlayınca yeni kayıtlar kaybolur. `POST /api/products/add` yalnızca giriş yapılmış olmasını ister, rol denetlemez; `Customer` token'ı ile de ürün eklenebilir. Parolalar düz metindir ve imzalama anahtarı kodda sabittir.
+
+Scalar'da denemek için: `POST /api/auth/login` ile `{"email":"admin@shop.local","password":"Pass123!"}` gönderin, dönen `token` değerini Bearer kimlik doğrulama alanına yapıştırıp `POST /api/products/add` çağrısını yapın.
+
 ### 4 Aralık 2026
 
 - **MediatR ile kategori oluşturma:** `POST /api/categories`, `CreateCategoryRequest(Name)`'i `IMediator.Send` ile `CreateCategoryCommandHandler`'a gönderir. Handler isteği Mapster ile `Category`'ye dönüştürür, `IUnitOfWork.Categories` üzerinden ekleyip `SaveChangesAsnc()` ile kaydeder ve `CategoryResponse(Id, Name)` döndürür. Controller `CreatedAtAction` ile `201 Created` üretir.
@@ -12,7 +26,7 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 - **Mapster ayarları devre dışı:** `AddApplication()` içindeki Mapster global ayarları (`RequireDestinationMemberSource`, `ProductMappingConfig` taraması, `AddMapster()`, `Compile()`) yorum satırına alındı. `Adapt` çağrıları artık Mapster'ın varsayılan ad eşleştirme kurallarıyla çalışır; `ProductMappingConfig` içindeki özel kurallar uygulanmaz.
 - **JWT kimlik doğrulama altyapısı:** API projesine `AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer()` ve `AddAuthorization()` eklendi; pipeline'da `UseAuthentication()` (sen kimsin?) ardından `UseAuthorization()` (yetkin var mı?) çağrılır. `POST /api/products/add` `[Authorize]` ile korunur. Application projesine `Microsoft.AspNetCore.Authentication.JwtBearer` paketi eklendi.
 - **Kullanıcı ve token modelleri:** `AppUser` (kimlik, e-posta, parola, ad soyad, doğum tarihi, roller) kaydı ve `AppRoles` (`Admin`, `Customer`) sabitleri eklendi. `InMemoryUsers`, kullanıcıları e-postaya göre `ConcurrentDictionary` içinde tutar, üç örnek kullanıcıyla (`admin@`, `filiz@`, `can@shop.local`, parola `Pass123!`) başlar ve singleton olarak kaydedilir; aynı e-posta ikinci kez eklenirse `ArgumentException` fırlatır. `IJWTService`/`JwtService`, issuer, audience, imzalama anahtarı ve 15 dakikalık süre sabitlerini tanımlar ve `AuthResponse(Token, expires)` döndürecektir. `RegisterRequest` (e-posta, parola, ad soyad, doğum tarihi) kayıt komutu olarak eklendi.
-- **Örneğin sınırları:** `JwtService.CreateToken` henüz `NotImplementedException` fırlatır; `RegisterRequest` için handler, login akışı ve auth controller yoktur. `AddJwtBearer()` token doğrulama parametreleri (issuer, audience, imzalama anahtarı) verilmeden çağrılır ve `IJWTService` DI'a kaydedilmemiştir. Bu nedenle şu an geçerli token üretilemez ve `POST /api/products/add` `401` döner. `GET /api/categories` yalnızca boş `200 OK` döndüren bir yer tutucudur. Parolalar düz metin tutulur, imzalama anahtarı kodda sabittir ve örnek kullanıcıların hepsi `Admin` rolündedir; bunlar yalnızca eğitim amaçlıdır.
+- **Örneğin sınırları:** `JwtService.CreateToken` henüz `NotImplementedException` fırlatır; `RegisterRequest` için handler, login akışı ve auth controller yoktur. `AddJwtBearer()` token doğrulama parametreleri (issuer, audience, imzalama anahtarı) verilmeden çağrılır ve `IJWTService` DI'a kaydedilmemiştir. Bu nedenle şu an geçerli token üretilemez ve `POST /api/products/add` `401` döner. `GET /api/categories` yalnızca boş `200 OK` döndüren bir yer tutucudur. Parolalar düz metin tutulur, imzalama anahtarı kodda sabittir ve örnek kullanıcıların hepsi `Admin` rolündedir; bunlar yalnızca eğitim amaçlıdır. (Token üretimi ve doğrulaması, register/login akışı ve roller 7 Aralık'ta tamamlandı.)
 
 ### 3 Aralık 2026
 
@@ -134,12 +148,14 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 
 - `ECommerce.API/Program.cs`: Uygulama başlangıcı, servisler, middleware sırası ve minimal API endpoint'leri.
 - `ECommerce.API/Middlewares/`: Hata yönetimi, istek loglama ve süre ölçümü middleware sınıfları.
-- `ECommerce.API/Controllers/`: Ürün, mağaza bilgisi ve sipariş endpoint'leri.
+- `ECommerce.API/Controllers/`: Kimlik doğrulama, kategori, ürün, mağaza bilgisi ve sipariş endpoint'leri.
+- `ECommerce.API/OpenApi/`: OpenAPI belgesine Bearer güvenlik tanımını ekleyen transformer'lar.
 - `ECommerce.API/Options/`: Mağaza yapılandırmasını temsil eden `ShopOptions` sınıfı.
 - `ECommerce.API/appsettings*.json`: Temel ve ortama özgü yapılandırma.
 - `ECommerce.API/Properties/launchSettings.json`: Geliştirme ve üretim başlatma profilleri.
 - `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; repository tabanlı ürün servisi ve örnek sipariş servisi.
-- `ECommerce.Application/Features/`: MediatR ürün oluşturma komutu ve ürün listeleme sorgusu handler'ları.
+- `ECommerce.Application/Features/`: MediatR komut ve sorgu handler'ları (register/login, kategori ve ürün oluşturma, ürün listeleme).
+- `ECommerce.Application/Auth/`: `AppUser`, `AppRoles`, bellek içi kullanıcı deposu ve `JwtService`.
 - `ECommerce.Application/Behaviors/`: İstek handler'larından önce FluentValidation doğrulayıcılarını çalıştıran MediatR pipeline behavior'ı.
 - `ECommerce.Application/Notifications/`: Bildirim kanalı arayüzü, kanal uygulamaları ve bildirim servisi; ayrıca ürün oluşturma MediatR bildirimi ve log handler'ı.
 - `ECommerce.Application/Contracts/`: Repository ve Unit of Work arayüzleri (`IRepository<T>`, `IProductRepository`, `IUnitOfWork`).
