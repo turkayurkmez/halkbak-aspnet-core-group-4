@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ECommerce.API.Options;
 using ECommerce.Application;
+using ECommerce.Application.Auth;
 using ECommerce.Application.Features.Product.Commands;
 using ECommerce.Application.Notifications;
 using ECommerce.Application.Requests;
@@ -9,6 +10,7 @@ using ECommerce.Domain;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -34,6 +36,7 @@ namespace ECommerce.API.Controllers
         //action: Bir isteğin gideceği en son nokta (api için endpoint) - eğer controller kullanılıyorsa - o controller'ın action'udur.
         //bu action, 404, HTML, Json, File döndürebileceğine göre IActionResult bunların hepsini temsil ediyor demektir.
         [HttpGet]
+        [Authorize(Policy = "EmailRequired")] //Sadece bu poliçe'ye uyan kişiler ürünleri görebilir.
         public async Task<IActionResult> Get()
         {
             //controller, productService'in ne yaptığını biliyor mu?
@@ -59,7 +62,7 @@ namespace ECommerce.API.Controllers
             return Ok(product);
         }
 
-        [Authorize]
+        [Authorize( Roles = AppRoles.Admin)]
         [HttpPost("add")]
         public async Task<IActionResult> Create(CreateProductRequest product)
         {

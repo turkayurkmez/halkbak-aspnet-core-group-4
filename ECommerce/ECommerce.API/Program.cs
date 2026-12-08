@@ -1,27 +1,18 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Serialization;
-using System.Text.Unicode;
+using ECommerce.API.Authorization;
 using ECommerce.API.Middlewares;
 using ECommerce.API.OpenApi;
 using ECommerce.API.Options;
-using ECommerce.Application;
 using ECommerce.Application.Auth;
 using ECommerce.Application.Contracts;
 using ECommerce.Application.Extensions;
 using ECommerce.Application.Features.Product.Commands;
-using ECommerce.Application.Mapping;
-using ECommerce.Application.Notifications;
-using ECommerce.Application.Requests;
-using ECommerce.Application.Services;
-using ECommerce.Application.Validations;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
-using FluentValidation;
-using Mapster;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
@@ -58,7 +49,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     }
                 );
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(option =>
+{
+    option.AddPolicy("EmailRequired", configure => configure.RequireAuthenticatedUser()
+                                                   .RequireClaim(JwtRegisteredClaimNames.Email));
+
+    option.AddPolicy("MinimumAge16", policy=> policy.RequireAuthenticatedUser()
+                                                    .AddRequirements(new MinimumAgeRequirement(16)));                                                   
+});
 
 //HttpContext nesnesinin oluştuğu yer burasıdır. Nesne içinde yer almasını istediğiniz servisler 
 // ve middleware'ler builder üzerinde tanımlanmalıdır.
