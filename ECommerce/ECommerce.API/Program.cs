@@ -11,6 +11,7 @@ using ECommerce.Application.Features.Product.Commands;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -57,6 +58,9 @@ builder.Services.AddAuthorization(option =>
     option.AddPolicy("MinimumAge16", policy=> policy.RequireAuthenticatedUser()
                                                     .AddRequirements(new MinimumAgeRequirement(16)));                                                   
 });
+
+//MinimumAgeRequirement'ı değerlendiren handler. Kaydedilmezse politika hiçbir zaman karşılanmaz.
+builder.Services.AddSingleton<IAuthorizationHandler, MinimumAgeHandler>();
 
 //HttpContext nesnesinin oluştuğu yer burasıdır. Nesne içinde yer almasını istediğiniz servisler 
 // ve middleware'ler builder üzerinde tanımlanmalıdır.

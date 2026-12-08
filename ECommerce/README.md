@@ -4,17 +4,26 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 8 Aralık 2026
+
+- **Rol tabanlı yetkilendirme:** `POST /api/products/add` artık `[Authorize(Roles = AppRoles.Admin)]` ile korunur. Token'sız istek `401`, `Customer` token'ı ile yapılan istek `403` alır.
+- **Claim tabanlı politika:** `AddAuthorization` içinde tanımlanan `EmailRequired` politikası, doğrulanmış kullanıcı ve token'da `email` claim'i ister. `GET /api/products` bu politikayla korunur; artık token olmadan ürün listelenemez.
+- **Özel yetkilendirme gereksinimi:** `MinimumAgeRequirement(int MinimumAge)` kuralın verisini (`IAuthorizationRequirement`), `MinimumAgeHandler` ise denetim mantığını taşır. Handler `birthdate` claim'ini `yyyy-MM-dd` biçiminde okur, yaşı `TimeProvider` üzerinden alınan bugünün tarihine göre (doğum günü henüz gelmediyse bir eksilterek) hesaplar ve koşul sağlanırsa `context.Succeed` çağırır. `MinimumAge16` politikası `POST /api/orders` endpoint'ine uygulanır. Handler, `Program.cs` içinde `AddSingleton<IAuthorizationHandler, MinimumAgeHandler>()` ile kaydedilir; kayıt unutulursa gereksinim hiç karşılanmaz ve endpoint herkese `403` döner.
+- **Özel istisna sınıfları:** Soyut `AppException`, mesajın yanında HTTP durum kodunu taşır; `NotFoundException` (`404`) ve `ForbiddenException` (`403`) bundan türer. `GET /api/products/{id}` ürün bulunamazsa `NotFoundException` fırlatır.
+- **ProblemDetails ile tek tip hata yanıtı:** `ExceptionHandlingMiddleware` ayrı `catch` blokları yerine tek bir `catch` ve `WriteProblemAsync` içindeki `switch` (pattern matching) kullanır. Doğrulama hataları `400`, `AppException` türevleri kendi durum kodları, `UnauthorizedAccessException` `401`, diğer hatalar `500` olarak `title`, `status` ve `instance` alanlarıyla döner. İlk üç durum uyarı, beklenmeyen hatalar hata seviyesinde loglanır. Yanıt başlamışsa hata loglanıp yeniden fırlatılır.
+- **Örneğin sınırları:** `ForbiddenException` henüz kullanılmaz. `Serilog.AspNetCore` ve `Serilog.Sinks.Seq` paketleri eklendi ancak yapılandırılmadı. `AddProblemDetails()` ve `UseExceptionHandler()` satırları yorumdadır.
+
 ### 7 Aralık 2026
 
 - **JWT üretimi:** `JwtService.CreateToken`, `SecurityTokenDescriptor` ile issuer, audience, `IssuedAt`, `NotBefore` ve 15 dakikalık `Expires` değerlerini belirler, token'ı `JsonWebTokenHandler` ile üretip `AuthResponse(Token, expires)` döndürür. Claim'ler `sub` (kullanıcı kimliği), `email`, `name`, `birthdate` (`yyyy-MM-dd`) ve `role`'dür. İmza için simetrik anahtar ve `SecurityAlgorithms.HmacSha256` kullanılır (`SecurityAlgorithms.Sha256` bir imzalama değil özet algoritmasıdır). `IJWTService` → `JwtService` kaydı `AddApplication()` içinde scoped olarak yapılır.
 - **Token gövdesi:** Claim'lere yalnızca kullanıcının rızası olan ve sistemin erişmesi gereken bilgiler konmalıdır. Gövde şifrelenmez, imzalanır; token'ı ele geçiren herkes içeriğini okuyabilir.
 - **Token doğrulama:** `AddJwtBearer` artık `TokenValidationParameters` ile issuer, audience, imzalama anahtarı, algoritma (`HS256`) ve geçerlilik süresini denetler. `MapInboundClaims = false` claim adlarının token'daki haliyle kalmasını sağlar; `RoleClaimType = "role"` rollerin hangi claim'den okunacağını belirtir.
 - **Kayıt (register):** `POST /api/auth/register`, `RegisterRequest`'i mediator ile `RegisterCommandHandler`'a gönderir. Handler yeni kimliği `InMemoryUsers.LastId + 1` ile hesaplar, kullanıcıyı `Customer` rolüyle ekler ve token ile `201 Created` döner. `RegisterRequestValidator` e-postanın dolu ve geçerli biçimde olmasını, doğum tarihinin gelecekte olmamasını denetler.
-- **Giriş (login):** `POST /api/auth/login`, `LoginRequest(Email, Password)`'ü `LoginCommandHandler`'a gönderir; bilgiler doğruysa token ile `200 OK` döner. Hatalıysa handler `UnauthorizedAccessException` fırlatır, `ExceptionHandlingMiddleware` bunu yakalayıp `401` ve hata mesajı döndürür. E-posta mı parola mı yanlış olduğu belirtilmez.
+- **Giriş (login):** `POST /api/auth/login`, `LoginRequest(Email, Password)`'ü `LoginCommandHandler`'a gönderir; bilgiler doğruysa token ile `200 OK` döner. Hatalıysa handler `UnauthorizedAccessException` fırlatır, `ExceptionHandlingMiddleware` bunu yakalayıp `401` ve hata mesajı döndürür. E-posta mı parola mı yanlış olduğu belirtilmez. (8 Aralık'tan itibaren yanıt ProblemDetails biçimindedir.)
 - **OpenAPI ve Scalar'da Bearer:** `BearerSecuritySchemeTranformer` (document transformer) OpenAPI belgesine `Bearer` güvenlik şemasını ekler. `AuthorizeOperationTransformer` (operation transformer) bu gereksinimi yalnızca `[Authorize]` taşıyan ve `[AllowAnonymous]` olmayan işlemlere uygular. Scalar'da başlık `ECommerce API`, tercih edilen şema `Bearer` olarak ayarlandı.
 - **Roller:** Örnek kullanıcılardan yalnızca `admin@shop.local` `Admin` rolünde kaldı; `filiz@shop.local` ve `can@shop.local` `Customer` oldu.
 - **Repo temizliği:** SQLite'ın geçici `ecommerce.db-shm` ve `ecommerce.db-wal` dosyaları repodan kaldırıldı.
-- **Örneğin sınırları:** Kayıtlı bir e-postayla tekrar kayıt olunursa `400`/`409` yerine `500` döner. Parola ve ad soyad doğrulanmaz. Kullanıcılar bellekte tutulduğundan uygulama yeniden başlayınca yeni kayıtlar kaybolur. `POST /api/products/add` yalnızca giriş yapılmış olmasını ister, rol denetlemez; `Customer` token'ı ile de ürün eklenebilir. Parolalar düz metindir ve imzalama anahtarı kodda sabittir.
+- **Örneğin sınırları:** Kayıtlı bir e-postayla tekrar kayıt olunursa `400`/`409` yerine `500` döner. Parola ve ad soyad doğrulanmaz. Kullanıcılar bellekte tutulduğundan uygulama yeniden başlayınca yeni kayıtlar kaybolur. `POST /api/products/add` yalnızca giriş yapılmış olmasını ister, rol denetlemez; `Customer` token'ı ile de ürün eklenebilir. Parolalar düz metindir ve imzalama anahtarı kodda sabittir. (8 Aralık'ta ürün ekleme `Admin` rolüyle sınırlandı.)
 
 Scalar'da denemek için: `POST /api/auth/login` ile `{"email":"admin@shop.local","password":"Pass123!"}` gönderin, dönen `token` değerini Bearer kimlik doğrulama alanına yapıştırıp `POST /api/products/add` çağrısını yapın.
 
@@ -118,7 +127,7 @@ Açılan sayfada tarayıcıyı birkaç kez yenileyip hangi `Guid` değerlerinin 
 
 ### 23 Kasım 2026
 
-- **Merkezi hata yönetimi:** `ExceptionHandlingMiddleware`, sonraki aşamalarda oluşan hataları loglar. Yanıt henüz başlamamışsa HTTP 500 ve `{"error":"Beklenmeyen bir hata oluştu"}` döndürür; başlamışsa hatayı yeniden fırlatır. `/hata` endpoint'i bu davranışı denemek için istisna üretir.
+- **Merkezi hata yönetimi:** `ExceptionHandlingMiddleware`, sonraki aşamalarda oluşan hataları loglar. Yanıt henüz başlamamışsa HTTP 500 ve `{"error":"Beklenmeyen bir hata oluştu"}` döndürür; başlamışsa hatayı yeniden fırlatır. `/hata` endpoint'i bu davranışı denemek için istisna üretir. (8 Aralık'tan itibaren hata yanıtları ProblemDetails biçimindedir.)
 - **Middleware sırası:** Pipeline'da önce hata yönetimi, ardından istek loglama ve süre ölçümü bulunur. Normal akışta istek logu ve kronometre endpoint'ten önce, süre ve yanıt logları ise endpoint'ten sonra çalışır.
 - **Controller tabanlı API:** `AddControllers` ve `MapControllers` ile controller'lar etkinleştirilir. O gün `GET /api/products` örnek bir mesaj, `GET /api/products/info` ise mağaza ayarlarını döndürüyordu; ürün endpoint'lerinin güncel davranışı için 24 Kasım notlarına bakın.
 - **Options ve yapılandırma:** `Shop` bölümü `ShopOptions` sınıfına bağlanır ve controller'a `IOptions<ShopOptions>` ile aktarılır. `StoreName`, `MaxOrderItems` ve `Currency` ayarları tanımlıdır; `Program.cs` içinde `Shop:Currency` değerine doğrudan yapılandırma üzerinden de erişilir.
@@ -149,6 +158,8 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.API/Program.cs`: Uygulama başlangıcı, servisler, middleware sırası ve minimal API endpoint'leri.
 - `ECommerce.API/Middlewares/`: Hata yönetimi, istek loglama ve süre ölçümü middleware sınıfları.
 - `ECommerce.API/Controllers/`: Kimlik doğrulama, kategori, ürün, mağaza bilgisi ve sipariş endpoint'leri.
+- `ECommerce.API/Authorization/`: Minimum yaş gereksinimi ve handler'ı.
+- `ECommerce.API/Exceptions/`: `AppException` ve ondan türeyen istisna sınıfları.
 - `ECommerce.API/OpenApi/`: OpenAPI belgesine Bearer güvenlik tanımını ekleyen transformer'lar.
 - `ECommerce.API/Options/`: Mağaza yapılandırmasını temsil eden `ShopOptions` sınıfı.
 - `ECommerce.API/appsettings*.json`: Temel ve ortama özgü yapılandırma.
