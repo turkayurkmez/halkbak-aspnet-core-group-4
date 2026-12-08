@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ECommerce.API.Exceptions;
 using ECommerce.API.Options;
 using ECommerce.Application;
 using ECommerce.Application.Auth;
@@ -58,7 +59,14 @@ namespace ECommerce.API.Controllers
         public async Task<IActionResult> GetById(int id)
         {
 
-            var product = await productService.GetProductByIdAsync(id);
+            var product = await productService.GetProductByIdAsync(id) ;
+
+            if (product is null)
+            {
+                throw new NotFoundException($"Ürün bulunamadı: {id}");
+            }
+                         
+         
             return Ok(product);
         }
 

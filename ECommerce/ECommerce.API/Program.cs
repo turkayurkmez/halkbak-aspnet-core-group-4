@@ -78,6 +78,8 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 //UnitOfWork sayesinde tüm repository'leri tek tek eklemek yerine, sadece UoW nesnesini ekleyeceksiniz:
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+//builder.Services.AddProblemDetails();
+
 var app = builder.Build();
 
 //bu satırla birlikte çantanın fermuarını kapatmış oluyorsunuz.
@@ -100,6 +102,7 @@ var app = builder.Build();
 // });
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+//app.UseExceptionHandler();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<RequestTimingMiddleware>();
 
@@ -125,6 +128,8 @@ if (app.Environment.IsDevelopment())
                .AddPreferredSecuritySchemes("Bearer");
 
     });
+
+  
 
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
