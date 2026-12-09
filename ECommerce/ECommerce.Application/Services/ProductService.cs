@@ -26,7 +26,12 @@ public class ProductService(IUnitOfWork uow) : IProductService
 
     public async Task<Product?> GetProductByIdAsync(int id)
     {
-       return await uow.Products.GetByIdAsync(id);
+       var product = await uow.Products.GetByIdAsync(id);
+       if (product is null)
+       {
+          throw new NotFoundException($"{id} id'li ürün bulunamadı");
+       }
+       return product;
     }
 
     public async Task<Product> CreateAsync(CreateProductRequest request)
