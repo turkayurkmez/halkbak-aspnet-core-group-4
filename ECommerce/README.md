@@ -4,6 +4,17 @@ Bu repo, ASP.NET Core Web API konularını uygulamalı olarak öğrenmek için k
 
 ## Günlük Ders Notları
 
+### 9 Aralık 2026
+
+- **Serilog ile yapılandırılabilir loglama:** `Program.cs` içinde önce yalnızca konsola yazan bir bootstrap logger kurulur (host ayağa kalkarken oluşan hatalar da loglansın diye). Ardından `builder.Host.UseSerilog(...)` ile asıl yapılandırma `appsettings.json` içindeki `Serilog` bölümünden (`ReadFrom.Configuration`), DI servislerinden (`ReadFrom.Services`) ve `Enrich.FromLogContext()` ile okunur. Eski `Logging:LogLevel` bölümü kaldırıldı.
+  - Varsayılan seviye `Information`; `Microsoft` ve `System` ad alanları `Warning` seviyesine çekilir.
+  - İki sink vardır: `Console` (özel `outputTemplate` ile) ve `File` (`logs/ecommerce-.log`, günlük dosya döngüsü, en fazla 7 dosya saklanır). Tüm loglara `Application = ECommerce.API` özelliği eklenir.
+  - `appsettings.Development.json` içinde `Microsoft.EntityFrameworkCore.Database.Command` `Information` seviyesine açılır; böylece geliştirme ortamında EF Core'un ürettiği SQL sorguları da görülür.
+- **Birim testi projesi (`ECommerce.UnitTests`):** xUnit, FluentAssertions ve Moq kullanan yeni test projesi `ECommerce.slnx` içine eklendi; Domain, Application ve Infrastructure projelerine başvurur. Testler AAA (Arrange-Act-Assert) düzeniyle yazılır ve `dotnet test` ile çalıştırılır. Test adları davranışı Türkçe cümleyle anlatır.
+- **Sipariş indirimi (`Order.CalculateTotal`):** Siparişteki tüm kalemlerin toplam adedi en az 10 ise ara toplama %5 indirim (`0.95` çarpanı) uygulanır. Eşik, tek bir kaleme değil kalemlerin adet toplamına bakar. `OrderTests` iki durumu doğrular: tek üründen 10 adet (10 × 100 = 950) ve farklı ürünlerden toplam 10 adet (6 × 100 + 4 × 50 = 800 → 760). Eşik ve oran şimdilik metot içinde sabit değerlerdir.
+- **Servis katmanında `NotFoundException`:** `ProductService.GetProductByIdAsync`, ürün bulunamazsa `null` döndürmek yerine `{id} id'li ürün bulunamadı` mesajlı `NotFoundException` fırlatır. Bu sınıf `ECommerce.Application/Services/` altında tanımlı, `Exception`'dan türeyen ayrı bir sınıftır; API katmanındaki `AppException` tabanlı `NotFoundException` (`404`) ile aynı ada sahiptir ama farklı bir tiptir. Hata yönetimi middleware'inin bu istisnayı `404`'e çevirmesi için ikisinin tek bir tipte birleştirilmesi gerekir.
+- **Moq ile servis testi:** `ProductServiceTests`, `IUnitOfWork` ve `IProductRepository` bağımlılıklarını `Mock<T>` ile taklit eder; `GetByIdAsync(42)` için `null` döndürüp `ThrowAsync<NotFoundException>().WithMessage("*42*")` ile istisnanın fırlatıldığını doğrular. Servis gerçek veritabanı olmadan, yalnızca arayüzler üzerinden test edilir.
+
 ### 8 Aralık 2026
 
 - **Rol tabanlı yetkilendirme:** `POST /api/products/add` artık `[Authorize(Roles = AppRoles.Admin)]` ile korunur. Token'sız istek `401`, `Customer` token'ı ile yapılan istek `403` alır.
@@ -162,7 +173,7 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.API/Exceptions/`: `AppException` ve ondan türeyen istisna sınıfları.
 - `ECommerce.API/OpenApi/`: OpenAPI belgesine Bearer güvenlik tanımını ekleyen transformer'lar.
 - `ECommerce.API/Options/`: Mağaza yapılandırmasını temsil eden `ShopOptions` sınıfı.
-- `ECommerce.API/appsettings*.json`: Temel ve ortama özgü yapılandırma.
+- `ECommerce.API/appsettings*.json`: Temel ve ortama özgü yapılandırma (Serilog ayarları dahil).
 - `ECommerce.API/Properties/launchSettings.json`: Geliştirme ve üretim başlatma profilleri.
 - `ECommerce.Application/Services/`: `IProductService`/`IOrderService` arayüzleri; repository tabanlı ürün servisi ve örnek sipariş servisi.
 - `ECommerce.Application/Features/`: MediatR komut ve sorgu handler'ları (register/login, kategori ve ürün oluşturma, ürün listeleme).
@@ -177,7 +188,8 @@ Bugünkü örnekte pipeline sırası önce istek loglama, sonra süre ölçümü
 - `ECommerce.Infrastructure/`: EF Core (SQLite) `AppDbContext`'i, genel `Repository<T>`, `ProductRepository`, `UnitOfWork`, `DbSeeder`, `Data/Migrations` ve `dotnet-ef` araç tanımı.
 - `../Demo/Demo.Solid/`: SRP, OCP ve LSP örneklerini içeren konsol projesi.
 - `../Demo/Demo.LifeTime/`: Singleton, Scoped ve Transient ömürlerini gösteren ASP.NET Core MVC projesi.
-- `ECommerce.slnx`: API, Application, Domain, Infrastructure, SOLID ve LifeTime demo projelerini içeren çözüm.
+- `ECommerce.UnitTests/`: xUnit, FluentAssertions ve Moq ile yazılmış birim testleri (`OrderTests`, `ProductServiceTests`).
+- `ECommerce.slnx`: API, Application, Domain, Infrastructure, UnitTests, SOLID ve LifeTime demo projelerini içeren çözüm.
 
 ## Günlük Güncelleme
 
