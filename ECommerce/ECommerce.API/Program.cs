@@ -16,9 +16,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Serilog;
 
+
+Log.Logger = new LoggerConfiguration().WriteTo.Console()
+                                              .CreateBootstrapLogger();
 
 var builder = WebApplication.CreateBuilder(args);
+
+//Bu uygulama artık log aracı olarak Serilog kullanır. Serilog'un nasıl kullanılacağı (nereye yazılacak, formatı ne olacak) gibi bilgileri appsettings
+//dosyasından okur:
+builder.Host.UseSerilog((context, services, config) =>
+{
+    config.ReadFrom.Configuration(context.Configuration)
+          .ReadFrom.Services(services)
+          .Enrich.FromLogContext();
+});
+
 
 builder.Services.AddControllers()
                 .AddJsonOptions(option =>
@@ -55,8 +69,8 @@ builder.Services.AddAuthorization(option =>
     option.AddPolicy("EmailRequired", configure => configure.RequireAuthenticatedUser()
                                                    .RequireClaim(JwtRegisteredClaimNames.Email));
 
-    option.AddPolicy("MinimumAge16", policy=> policy.RequireAuthenticatedUser()
-                                                    .AddRequirements(new MinimumAgeRequirement(16)));                                                   
+    option.AddPolicy("MinimumAge16", policy => policy.RequireAuthenticatedUser()
+                                                    .AddRequirements(new MinimumAgeRequirement(16)));
 });
 
 //MinimumAgeRequirement'ı değerlendiren handler. Kaydedilmezse politika hiçbir zaman karşılanmaz.
@@ -133,7 +147,7 @@ if (app.Environment.IsDevelopment())
 
     });
 
-  
+
 
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
